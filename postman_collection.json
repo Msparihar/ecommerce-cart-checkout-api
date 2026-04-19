@@ -1,0 +1,520 @@
+{
+  "info": {
+    "name": "Ecommerce Cart Checkout API",
+    "description": "Complete request collection for the ecommerce-cart-checkout-api v0.1.0. Set the collection variables before running: baseUrl (default: http://localhost:3000), adminToken (matches ADMIN_TOKEN in .env), and userId (e.g. alice).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "0.1.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "change-me-super-secret-admin-token",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "alice",
+      "type": "string"
+    },
+    {
+      "key": "couponCode",
+      "value": "",
+      "type": "string",
+      "description": "Populated automatically when a coupon is returned in a checkout response."
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Liveness probe. Not rate-limited, no auth required.",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Returns 200 with server uptime and timestamp. No auth, no rate limit."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"status\":\"ok\",\"uptime\":12.5,\"timestamp\":\"2026-04-20T10:00:00.000Z\"},\"error\":null}",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "description": "Shopping cart management. No authentication required. userId is provided in the request body or URL path.",
+      "item": [
+        {
+          "name": "Add item to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"productId\": \"p-apple\",\n  \"name\": \"Apple\",\n  \"unitPriceINR\": 120,\n  \"quantity\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "items"]
+            },
+            "description": "Adds a new item to the cart. If the productId already exists in the cart, increments quantity rather than creating a duplicate line item."
+          },
+          "response": [
+            {
+              "name": "200 OK — item added",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"userId\":\"alice\",\"items\":[{\"productId\":\"p-apple\",\"name\":\"Apple\",\"unitPriceINR\":120,\"quantity\":2}],\"updatedAt\":\"2026-04-20T10:00:01.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Add same productId (quantity merge)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"productId\": \"p-apple\",\n  \"name\": \"Apple\",\n  \"unitPriceINR\": 120,\n  \"quantity\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "items"]
+            },
+            "description": "Same productId as the previous request. Quantity increments from 2 to 5 — no duplicate line item is created."
+          },
+          "response": [
+            {
+              "name": "200 OK — quantity incremented",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"userId\":\"alice\",\"items\":[{\"productId\":\"p-apple\",\"name\":\"Apple\",\"unitPriceINR\":120,\"quantity\":5}],\"updatedAt\":\"2026-04-20T10:00:02.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Get cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "{{userId}}"]
+            },
+            "description": "Returns the current cart for the given userId. Returns CART_NOT_FOUND (400) if no cart exists."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"userId\":\"alice\",\"items\":[{\"productId\":\"p-apple\",\"name\":\"Apple\",\"unitPriceINR\":120,\"quantity\":5}],\"updatedAt\":\"2026-04-20T10:00:02.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "400 Cart not found",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"CART_NOT_FOUND\",\"message\":\"Cart not found for user: alice\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Remove a line item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/{{userId}}/items/p-apple",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "{{userId}}", "items", "p-apple"]
+            },
+            "description": "Removes a single product from the cart. The rest of the cart is unchanged."
+          },
+          "response": [
+            {
+              "name": "200 OK — item removed",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"userId\":\"alice\",\"items\":[],\"updatedAt\":\"2026-04-20T10:00:10.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "{{userId}}"]
+            },
+            "description": "Removes all items from the cart. Checkout also clears the cart automatically on success."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"userId\":\"alice\",\"items\":[],\"updatedAt\":\"2026-04-20T10:00:15.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Checkout",
+      "description": "Converts the user's cart into a paid order. Optionally applies a coupon. Every Nth order (default N=3) triggers automatic coupon issuance to the customer.",
+      "item": [
+        {
+          "name": "Checkout — no coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout"]
+            },
+            "description": "Standard checkout without a coupon. If this is the Nth order (N=3 by default), the response includes a couponIssued object — store that code in the couponCode collection variable for the next request."
+          },
+          "response": [
+            {
+              "name": "200 OK — order placed (3rd order, coupon issued)",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"order\":{\"orderId\":\"01JRZG1K3V0000000000000001\",\"userId\":\"alice\",\"items\":[{\"productId\":\"p-apple\",\"name\":\"Apple\",\"unitPriceINR\":120,\"quantity\":2}],\"subtotalINR\":240,\"discountINR\":0,\"totalINR\":240,\"couponCodeUsed\":null,\"couponIssuedForThisOrder\":\"SAVE-AB3X7K\",\"createdAt\":\"2026-04-20T10:01:00.000Z\",\"status\":\"PAID\",\"orderSequence\":3},\"couponIssued\":{\"code\":\"SAVE-AB3X7K\",\"source\":\"nth_order\",\"percentOff\":10,\"issuedToUserId\":\"alice\",\"issuedAt\":\"2026-04-20T10:01:00.000Z\",\"expiresAt\":\"2026-04-27T10:01:00.000Z\",\"status\":\"ACTIVE\"}},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "400 CART_EMPTY",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"CART_EMPTY\",\"message\":\"Cart is empty\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Checkout — with coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"couponCode\": \"{{couponCode}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout"]
+            },
+            "description": "Checkout applying the coupon code stored in the couponCode variable. The discount is applied to the subtotal. The coupon is marked REDEEMED after a successful checkout."
+          },
+          "response": [
+            {
+              "name": "200 OK — discount applied",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"order\":{\"orderId\":\"01JRZG1K3V0000000000000004\",\"userId\":\"alice\",\"items\":[{\"productId\":\"p-mango\",\"name\":\"Mango\",\"unitPriceINR\":80,\"quantity\":5}],\"subtotalINR\":400,\"discountINR\":40,\"totalINR\":360,\"couponCodeUsed\":\"SAVE-AB3X7K\",\"couponIssuedForThisOrder\":null,\"createdAt\":\"2026-04-20T10:05:00.000Z\",\"status\":\"PAID\",\"orderSequence\":4},\"couponIssued\":null},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "400 COUPON_REDEEMED",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"COUPON_REDEEMED\",\"message\":\"Coupon has already been redeemed\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "400 COUPON_EXPIRED",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"COUPON_EXPIRED\",\"message\":\"Coupon has expired\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "400 COUPON_NOT_OWNED",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"COUPON_NOT_OWNED\",\"message\":\"This coupon was issued to a different user\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Checkout — with Idempotency-Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "order-attempt-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout"]
+            },
+            "description": "Sends the same request twice with the same Idempotency-Key. The second request returns the cached response from the first without creating a duplicate order. TTL is 24 hours. Sending the same key with a different body returns 409 IDEMPOTENCY_CONFLICT."
+          },
+          "response": [
+            {
+              "name": "200 OK — idempotent response (same as first call)",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"order\":{\"orderId\":\"01JRZG1K3V0000000000000001\",\"userId\":\"alice\",\"items\":[],\"subtotalINR\":240,\"discountINR\":0,\"totalINR\":240,\"createdAt\":\"2026-04-20T10:01:00.000Z\",\"status\":\"PAID\",\"orderSequence\":1},\"couponIssued\":null},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "409 IDEMPOTENCY_CONFLICT",
+              "status": "Conflict",
+              "code": 409,
+              "body": "{\"data\":null,\"error\":{\"code\":\"IDEMPOTENCY_CONFLICT\",\"message\":\"A conflicting request was made with the same Idempotency-Key\",\"details\":{\"reason\":\"body mismatch\"}}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Admin-only endpoints. All requests require Authorization: Bearer {{adminToken}}. Token is compared with timingSafeEqual to prevent timing attacks.",
+      "item": [
+        {
+          "name": "GET /admin/metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "metrics"]
+            },
+            "description": "Returns aggregate metrics derived by folding over the append-only event log. Numbers are computed from ORDER_PLACED, COUPON_ISSUED, and COUPON_REDEEMED events — no separate counters."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"totalOrders\":42,\"totalItemsSold\":187,\"totalRevenueINR\":456700,\"totalDiscountINR\":12300,\"couponsIssued\":{\"admin\":3,\"nth_order\":14,\"total\":17},\"couponsRedeemed\":9,\"asOf\":\"2026-04-20T10:00:00.000Z\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            },
+            {
+              "name": "401 UNAUTHORIZED",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\"data\":null,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid authorization token\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/coupons — issue coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentOff\": 15,\n  \"expiresInDays\": 14,\n  \"issuedToUserId\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/coupons",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "coupons"]
+            },
+            "description": "Manually issues a discount coupon. issuedToUserId is optional — omit for a globally-redeemable coupon. percentOff must be 1-100. expiresInDays defaults to COUPON_TTL_DAYS if omitted."
+          },
+          "response": [
+            {
+              "name": "200 OK — coupon issued",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":{\"code\":\"SAVE-XY7M2P\",\"source\":\"admin\",\"percentOff\":15,\"issuedToUserId\":\"alice\",\"issuedAt\":\"2026-04-20T10:02:00.000Z\",\"expiresAt\":\"2026-05-04T10:02:00.000Z\",\"status\":\"ACTIVE\"},\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/coupons — list all",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/coupons",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "coupons"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "description": "Filter by coupon status: ACTIVE, REDEEMED, or EXPIRED. Omit to return all.",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "nth_order",
+                  "description": "Filter by source: admin or nth_order. Omit to return all.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists all coupons. Supports optional query filters: ?status=ACTIVE|REDEEMED|EXPIRED and ?source=admin|nth_order. Enable the query params above to filter."
+          },
+          "response": [
+            {
+              "name": "200 OK — list of coupons",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"data\":[{\"code\":\"SAVE-AB3X7K\",\"source\":\"nth_order\",\"percentOff\":10,\"issuedToUserId\":\"alice\",\"issuedAt\":\"2026-04-20T10:01:00.000Z\",\"expiresAt\":\"2026-04-27T10:01:00.000Z\",\"status\":\"REDEEMED\",\"redeemedByOrderId\":\"01JRZG1K3V0000000000000004\",\"redeemedAt\":\"2026-04-20T10:05:00.000Z\"},{\"code\":\"SAVE-XY7M2P\",\"source\":\"admin\",\"percentOff\":15,\"issuedToUserId\":\"alice\",\"issuedAt\":\"2026-04-20T10:02:00.000Z\",\"expiresAt\":\"2026-05-04T10:02:00.000Z\",\"status\":\"ACTIVE\"}],\"error\":null}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error Cases",
+      "description": "Requests that intentionally trigger error responses. Useful for verifying error handling and client-side error code switching.",
+      "item": [
+        {
+          "name": "Checkout — empty cart (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"nobody-has-a-cart\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout"]
+            },
+            "description": "Submits a checkout for a userId with no cart. Returns CART_EMPTY (400)."
+          },
+          "response": [
+            {
+              "name": "400 CART_EMPTY",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"CART_EMPTY\",\"message\":\"Cart is empty\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Admin metrics — no auth (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "metrics"]
+            },
+            "description": "Omits the Authorization header. Returns UNAUTHORIZED (401). Same response is returned for a wrong token or wrong token format."
+          },
+          "response": [
+            {
+              "name": "401 UNAUTHORIZED",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\"data\":null,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid authorization token\"}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        },
+        {
+          "name": "Add item — validation error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"alice\",\n  \"productId\": \"p-apple\",\n  \"name\": \"Apple\",\n  \"unitPriceINR\": -5,\n  \"quantity\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cart", "items"]
+            },
+            "description": "Negative price and zero quantity violate Zod schema constraints. Returns VALIDATION_ERROR (400) with field-level details."
+          },
+          "response": [
+            {
+              "name": "400 VALIDATION_ERROR",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\"data\":null,\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Request validation failed\",\"details\":{\"fieldErrors\":{\"unitPriceINR\":[\"Number must be greater than 0.01\"],\"quantity\":[\"Number must be greater than or equal to 1\"]},\"formErrors\":[]}}}",
+              "header": [{ "key": "Content-Type", "value": "application/json" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
