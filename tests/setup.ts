@@ -1,0 +1,10 @@
+process.env.NODE_ENV = 'test';
+process.env.ADMIN_TOKEN = 'test-admin-token-long-enough-16plus';
+process.env.NTH_ORDER = '3';
+process.env.COUPON_PERCENT = '10';
+process.env.COUPON_TTL_DAYS = '7';
+process.env.LOG_LEVEL = 'fatal';
+process.env.RATE_LIMIT_GLOBAL_MAX = '10000';
+process.env.RATE_LIMIT_CHECKOUT_MAX = '10000';
+process.env.RATE_LIMIT_WINDOW = '1 minute';
+process.env.IDEMPOTENCY_TTL_HOURS = '24';
